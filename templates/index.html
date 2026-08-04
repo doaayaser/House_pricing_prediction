@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تنبؤ أسعار العقارات</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen flex items-center justify-center">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-lg border border-slate-200">
+        <h1 class="text-2xl font-bold text-center text-slate-800 mb-2">🏠 نظام التنبؤ بأسعار العقارات</h1>
+        <p class="text-sm text-center text-slate-500 mb-6">أدخل تفاصيل العقار للحصول على السعر المتوقع باستخدام النموذج المحفوظ</p>
+
+        <form id="prediction-form" class="space-y-4">
+            <!-- الموقع -->
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">الموقع (Location)</label>
+                <input type="text" id="location" value="thane" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <!-- المساحة -->
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">مساحة العقار (Carpet Area)</label>
+                <input type="text" id="carpet_area" value="500 sqft" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- الحالة -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">الحالة (Status)</label>
+                    <select id="status" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="Ready to Move">جاهز للسكن (Ready to Move)</option>
+                        <option value="Under Construction">تحت الإنشاء</option>
+                    </select>
+                </div>
+
+                <!-- الفرش -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">مستوى الفرش (Furnishing)</label>
+                    <select id="furnishing" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="Unfurnished">غير مفروش (Unfurnished)</option>
+                        <option value="Semi-Furnished">نصف مفروش</option>
+                        <option value="Furnished">مفروش كلياً (Furnished)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- الحمامات -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">عدد الحمامات (Bathroom)</label>
+                    <input type="number" id="bathroom" value="1" min="1" max="10" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <!-- البلكونة -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">عدد البلكونات (Balcony)</label>
+                    <input type="number" id="balcony" value="1" min="0" max="10" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- زر التنبؤ -->
+            <button type="submit" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition duration-200 shadow-md">
+                احسب السعر المتوقع
+            </button>
+        </form>
+
+        <!-- نتيجة التنبؤ -->
+        <div id="result-container" class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg hidden text-center">
+            <h2 class="text-sm text-blue-600 font-medium">السعر المتوقع (Estimated Price):</h2>
+            <p id="price-output" class="text-2xl font-bold text-blue-900 mt-1">0</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submit-btn');
+            btn.textContent = 'جاري الحساب...';
+            btn.disabled = true;
+
+            const data = {
+                location: document.getElementById('location').value,
+                "Carpet Area": document.getElementById('carpet_area').value,
+                Status: document.getElementById('status').value,
+                Bathroom: document.getElementById('bathroom').value,
+                Balcony: document.getElementById('balcony').value,
+                Furnishing: document.getElementById('furnishing').value
+            };
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                const resultContainer = document.getElementById('result-container');
+                const priceOutput = document.getElementById('price-output');
+
+                if(result.success) {
+                    resultContainer.classList.remove('hidden');
+                    priceOutput.textContent = result.predicted_price_rupees.toLocaleString() + " روبية";
+                } else {
+                    alert('خطأ: ' + result.error);
+                }
+            } catch (err) {
+                alert('حدث خطأ في الاتصال بالخادم.');
+            } finally {
+                btn.textContent = 'احسب السعر المتوقع';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
